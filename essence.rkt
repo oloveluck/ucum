@@ -1,8 +1,8 @@
 #lang racket/base
 
-;;; ucum/essence.rkt — UCUM's essence file (ucum-essence.xml) read into plain data.
+;;; essence.rkt — UCUM's essence file (ucum-essence.xml) read into plain data.
 ;;;
-;;; ucum.rkt reads it when it is COMPILED and keeps the answer as a literal, so a process builds its
+;;; tables.rkt reads it when it is COMPILED and keeps the answer as a literal, so a process builds its
 ;;; unit tables from a datum instead of parsing 200 KB of XML the first time a unit is checked (90 ms
 ;;; with the XML library's load, in every validation that meets a Quantity).
 ;;;

@@ -1,8 +1,8 @@
 #lang racket/base
 
-;;; ucum-harness.rkt — run the OFFICIAL UCUM functional test suite against fhirpath/ucum.rkt.
+;;; harness.rkt — run the OFFICIAL UCUM functional test suite against this package.
 ;;;
-;;; The suite (vendor/ucum/UcumFunctionalTests.xml, maintained by Grahame Grieve for
+;;; The suite (vendor/UcumFunctionalTests.xml, maintained by Grahame Grieve for
 ;;; unitsofmeasure.org) is the conformance definition for a UCUM implementation. Sections:
 ;;;   validation             unit + valid=true|false          -> ucum-valid?
 ;;;   conversion             value srcUnit dstUnit outcome    -> ucum-convert
@@ -14,7 +14,7 @@
 (require racket/contract racket/list racket/string racket/runtime-path
          (only-in xml read-xml document-element element? element-name element-content
                   element-attributes attribute-name attribute-value)
-         (only-in "../ucum.rkt" ucum-valid? ucum-convert ucum-canonical ucum-display))
+         (only-in ucum ucum-valid? ucum-convert ucum-canonical ucum-display))
 
 (provide
  (struct-out results)
@@ -23,7 +23,7 @@
 
 (struct results (section pass fail skip failures) #:transparent)
 
-(define-runtime-path suite-path "vendor/ucum/UcumFunctionalTests.xml")
+(define-runtime-path suite-path "vendor/UcumFunctionalTests.xml")
 
 ;; ---- reading the suite --------------------------------------------------------------------
 (define (attr e name)
@@ -128,7 +128,7 @@
           [("conversion") (run-conversion cases)]
           [("multiplication") (run-arith cases *)]
           [("division") (run-arith cases /)]
-          ;; display-name generation is not implemented (documented): every case skipped
+          ;; `history` is the suite's metadata, not cases
           [else (values 0 0 (length cases) '())]))
       (results name p f s (reverse fs))))
   (when verbose?

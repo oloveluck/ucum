@@ -1,0 +1,40 @@
+# ucum — units of measure
+
+> Part of [fhir](https://github.com/oloveluck/fhir), a toolkit for AI agents on FHIR: the units its
+> languages (FHIRPath, CQL, FHIR Shorthand) and its validator read are this one.
+
+A measurement is a number and a unit, and units are written every way there is: `mmHg`, `mm Hg`,
+`mm[Hg]`. [UCUM](https://ucum.org/ucum), the Unified Code for Units of Measure, gives each unit one
+spelling and a definition, so that a program can compare and convert. This package reads UCUM
+expressions, converts between them exactly, names them in words, and says what to write for a unit
+that is not UCUM's.
+
+```
+$ ucum 'mg/(kg.d)'
+name       (milligram) / ((kilogram) * (day))
+canonical  0.0000000000115740740740741 s-1
+$ ucum 20 kPa 'mm[Hg]'
+150.012751083842 mm[Hg]
+$ ucum mg/msec
+<unit>:1:4: ucum compile error: `msec` is not a unit of UCUM (did you mean `ms`?)
+ 1 | mg/msec
+   |    ^^^^
+```
+
+## Install
+
+Build the [fhir family's tools](https://github.com/oloveluck/fhir#install) once; `ucum` is one of
+them. With Racket, `raco ucum` is the same command.
+
+## Documentation
+
+**[oloveluck.github.io/ucum](https://oloveluck.github.io/ucum/)**: a first example, how to write a
+unit, the limits, and the reference.
+
+- For agents: [guide.md](guide.md), each example tested; and the
+  [ucum skill](.claude/skills/ucum/SKILL.md).
+- How well it works (all 573 of UCUM's functional tests): [TESTING.md](TESTING.md).
+- How it is built: [CLAUDE.md](CLAUDE.md).
+
+License: MIT. UCUM's table (`ucum-essence.xml`) is copyright Regenstrief Institute, Inc., and used
+under the [UCUM license](https://ucum.org/license).

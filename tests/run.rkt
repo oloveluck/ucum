@@ -1,9 +1,9 @@
 #lang racket/base
 
-;;; run-ucum.rkt — `raco fhirpath --ucum-tck`: the official UCUM functional suite with a ratcheted floor.
+;;; run.rkt — `raco ucum --tck`: the official UCUM functional suite with a ratcheted floor.
 
 (require racket/list
-         (only-in "ucum-harness.rkt" run-ucum-suite results results-section results-pass
+         (only-in "harness.rkt" run-ucum-suite results results-section results-pass
                   results-fail results-skip results-failures))
 
 ;; NEVER REGRESS: raise when the implementation improves, never lower to make a run pass.
