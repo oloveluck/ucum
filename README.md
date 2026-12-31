@@ -15,6 +15,8 @@ name       (milligram) / ((kilogram) * (day))
 canonical  0.0000000000115740740740741 s-1
 $ ucum 20 kPa 'mm[Hg]'
 150.012751083842 mm[Hg]
+$ ucum 37 Cel '[degF]'
+98.6 [degF]
 $ ucum mg/msec
 <unit>:1:4: ucum compile error: `msec` is not a unit of UCUM (did you mean `ms`?)
  1 | mg/msec

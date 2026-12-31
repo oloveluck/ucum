@@ -4,16 +4,21 @@
 ;;;
 ;;; Data definitions
 ;;;   A Canonical is (cons magnitude Dimension): the unit as an exact rational times a product of the
-;;;     seven base units (tables.rkt). `mg/dL` is 10 times m-3.g.
+;;;     seven base units, and of the arbitrary units it holds (tables.rkt). `mg/dL` is 10 times m-3.g;
+;;;     `[IU]/mL` is 1000000 times m-3.[iU], which no amount of anything else is.
 ;;;   A unit defined by a function (Cel, [degF], [pH]) has no Canonical, and neither has an
 ;;;     expression that holds one: #f. It is a valid unit all the same.
-;;; Everything is exact, so two units are commensurable, and a conversion right, without a tolerance.
+;;;   An Amount is (cons number Dimension): so much of a dimension, whatever unit it was given in.
+;;;     37 Cel is 310.15 of K. Special units (Cel) have amounts, and no canonical form.
+;;; Everything but the value of a logarithm or a tangent is exact, so two units are commensurable, and
+;;; a conversion right, without a tolerance.
 
-(require racket/match racket/string
-         "tables.rkt" "parser/ast.rkt"
+(require racket/match racket/string (only-in racket/list remove-duplicates)
+         "tables.rkt" "special.rkt" "parser/ast.rkt"
          (only-in (submod "parser/parse.rkt" unchecked) parse-ucum/no-why))
 
-(provide unit-canonical canonical-of text-canonical canonical->text unit-display)
+(provide unit-canonical canonical-of text-canonical canonical->text unit-display
+         amount-of value-in text-dimension)
 
 ;; text-canonical : string -> Canonical | #f   of an expression's text; #f for one that is no unit.
 ;; (`quantity <= quantity` asks this of the same few units again and again, and a canonical form
@@ -52,20 +57,82 @@
     [(cons factor text) (scaled factor (text-canonical text))]
     [_ #f]))
 
+;; A Special unit's meaning is a (scaling scale factor canonical): its Scale, the prefix or number it
+;; is multiplied by, and what its proper unit is
+(struct scaling (scale factor canonical))
+
+;; unit-scaling : Unit -> scaling | #f   of a special unit alone, or under a prefix or numbers: the
+;; one thing the specification lets be done to one (22.3); `J/Cel` means nothing
+(define (unit-scaling u)
+  (match u
+    [(unit-atom prefix code)
+     (match (definition-of code)
+       [(special name factor text)
+        (scaling (scale-of name) (if prefix (prefix-factor prefix) 1) (scaled factor (text-canonical text)))]
+       [_ #f])]
+    [(unit-annotated a _) (unit-scaling a)]
+    [(unit-group a) (unit-scaling a)]
+    [(unit-product (? number-of n) a) (times-scaling (unit-scaling a) (number-of n))]
+    [(unit-product a (? number-of n)) (times-scaling (unit-scaling a) (number-of n))]
+    [_ #f]))
+(define (number-of u)
+  (match u [(unit-factor n) n] [(unit-annotated a _) (number-of a)] [(unit-group a) (number-of a)] [_ #f]))
+(define (times-scaling s n) (and s (scaling (scaling-scale s) (* n (scaling-factor s)) (scaling-canonical s))))
+(define (text-scaling text)
+  (define unit (parse-ucum/no-why text))
+  (and unit (unit-scaling unit)))
+
+;; amount-of : rational string -> Amount | #f   a value in a unit: so much of its dimension
+(define (amount-of value text)
+  (define c (text-canonical text))
+  (cond [c (cons (* value (car c)) (cdr c))]
+        [(text-scaling text)
+         => (lambda (s)
+              (define x ((car (scaling-scale s)) (* (scaling-factor s) value)))
+              (and x (cons (* x (car (scaling-canonical s))) (cdr (scaling-canonical s)))))]
+        [else #f]))
+;; value-in : Amount string -> rational | #f   an amount in a unit; #f when it measures something else
+(define (value-in amount text)
+  (define c (text-canonical text))
+  (cond [c (and (equal? (cdr amount) (cdr c)) (/ (car amount) (car c)))]
+        [(text-scaling text)
+         => (lambda (s)
+              (define proper (scaling-canonical s))
+              (define v (and (equal? (cdr amount) (cdr proper)) ((cdr (scaling-scale s)) (/ (car amount) (car proper)))))
+              (and v (/ v (scaling-factor s))))]
+        [else #f]))
+;; text-dimension : string -> Dimension | #f   what a unit measures, a special one too
+(define (text-dimension text)
+  (cond [(text-canonical text) => cdr]
+        [(text-scaling text) => (lambda (s) (cdr (scaling-canonical s)))]
+        [else #f]))
+
 (define one (cons 1 no-dimension))
 (define (scaled k c) (and c (cons (* k (car c)) (cdr c))))
 (define (times a b) (and a b (cons (* (car a) (car b)) (exponents + (cdr a) (cdr b)))))
-;; (a factor of 0 has no reciprocal: `m/0` is no amount)
 (define (raised c n)
-  (and c (not (and (eqv? (car c) 0) (< n 0)))
+  (and c
        (cons (expt (car c) n) (exponents (lambda (e _) (* e n)) (cdr c) (cdr c)))))
-(define (exponents f a b) (for/vector #:length 7 ([x (in-vector a)] [y (in-vector b)]) (f x y)))
+(define (exponents f a b)
+  (for/vector #:length 8 ([x (in-vector a)] [y (in-vector b)])
+    (if (exact-integer? x) (f x y) (arbitrary-exponents f x y))))
+;; arbitrary-exponents : the same of two sorted ((code . exponent) …), what comes to 0 left out
+(define (arbitrary-exponents f a b)
+  (cond [(and (null? a) (null? b)) '()]
+        [else
+         (define (of l code) (cond [(assoc code l) => cdr] [else 0]))
+         (for*/list ([code (in-list (sort (remove-duplicates (append (map car a) (map car b))) string<?))]
+                     [n (in-value (f (of a code) (of b code)))] #:unless (eqv? n 0))
+           (cons code n))]))
 
-;; canonical->text : Canonical -> string   the base units as UCUM writes them: "m-3.g", "1" for none
+;; canonical->text : Canonical -> string   the base units (then the arbitrary ones) as UCUM writes
+;; them: "m-3.g", "m-3.[iU]", "1" for none
 (define (canonical->text c)
   (define terms
-    (for/list ([code (in-list base-codes)] [e (in-vector (cdr c))] #:unless (eqv? e 0))
-      (if (eqv? e 1) code (format "~a~a" code e))))
+    (for/list ([p (in-list (append (map cons base-codes (reverse (cdr (reverse (vector->list (cdr c))))))
+                                   (vector-ref (cdr c) 7)))]
+               #:unless (eqv? (cdr p) 0))
+      (if (eqv? (cdr p) 1) (car p) (format "~a~a" (car p) (cdr p)))))
   (if (null? terms) "1" (string-join terms ".")))
 
 ;; unit-display : Unit -> string | #f   the unit in words, as UCUM's functional tests write it:
@@ -111,6 +178,13 @@
   ;; brackets: a dose per kilogram and day
   (check-equal? (canonical "mg/(kg.d)") (canonical "mg/kg/d"))
   (check-equal? (canonical "/(m.s)") '(1 "m-1.s-1"))
+  ;; an arbitrary unit is a dimension of its own, and cancels against itself alone
+  (check-equal? (canonical "m[IU]/L") '(1 "m-3.[iU]"))
+  (check-equal? (canonical "[IU]") (canonical "[iU]"))
+  (check-equal? (canonical "[CFU].[iU]") '(1 "[CFU].[iU]"))
+  (check-equal? (canonical "[CFU].[iU]") (canonical "[iU].[CFU]"))
+  (check-equal? (canonical "[iU]/[iU]") '(1 "1"))
+  (check-equal? (canonical "[iU]-2") '(1 "[iU]-2"))
   ;; valid units with no linear form, alone and inside an expression; no unit at all
   (check-false (canonical "Cel"))
   (check-false (canonical "J/Cel"))

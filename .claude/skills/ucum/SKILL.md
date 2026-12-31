@@ -10,8 +10,8 @@ common problems. `ucum` and `raco ucum` are the same tool.
 
 1. **Check a unit.** `raco ucum 'mg/(kg.d)'` prints its name in words and its canonical form, or the
    mistake at its character and what to write instead, exit 1. `--format json` for a program.
-2. **Convert.** `raco ucum 90 mg/dL g/L` prints `0.9 g/L`. Units that measure different things, and
-   units defined by a function (`Cel`, `[degF]`, `[pH]`), are an error that says which, exit 1.
+2. **Convert.** `raco ucum 90 mg/dL g/L` prints `0.9 g/L`. Units that measure different things
+   are an error that says which, exit 1. Temperatures, pH and decibels convert (`raco ucum 37 Cel '[degF]'`).
 
 From Racket, numbers exact throughout:
 ```racket

@@ -14,8 +14,10 @@ require `fhirpath` or anything above it.
   A mistake is a Diagnostic at its character: phase `parse` for syntax, `compile` for a unit the table
   lacks. `parse-ucum/no-why` is the same reading for callers that only want to know.
 - `engine.rkt` is what a Unit means, each a `match` over the data definition: the canonical form (an
-  exact magnitude and seven exponents), the name in words. `text-canonical` keeps the last 512 answers:
+  exact magnitude and a dimension), the name in words. `text-canonical` keeps the last 512 answers:
   quantities are compared in the same few units again and again (4.6 -> 0.05 µs a question).
+- `special.rkt` is the functions of the units that are scales (Cel, [pH], decibels), from the
+  specification's prose.
 - `suggestion.rkt` is the one hand-written table: common clinical spellings and what each means. The
   validator, FSH, CQL and the command line all say it from here.
 - `main.rkt` is the interface (`(submod ucum unchecked)` for the family's engines). `cli.rkt` is
@@ -33,9 +35,30 @@ asked the same 210,000 texts; no text changed validity, and every difference is 
 - `m/0` has no canonical form (it raised); a name leaves out an annotation's operator (`{a}.m` was
   ` * (meter)`) and a factor's leading zeros.
 
+## As the specification says (2026-12-31)
+Read rule by rule from https://ucum.org/ucum; the published table decides which units each rule is for.
+- **A prefix stands before a metric unit only** (4.1, 11.1; `isMetric`, `tables.rkt` `metric?`): `k[in_i]`
+  is no unit, and its message says why. Of 1,416 different UCUM codes in the family's packages,
+  guides and measures none changed validity. (No unit of the table also reads as a prefix and a
+  metric unit, so which is tried first does not matter.)
+- **An arbitrary unit is a dimension of its own** (24.3, 25.1; `isArbitrary`): the eighth part of a
+  Dimension. `[IU]` was the number 1, and so was `mol`'s kind of thing. `[IU]` is the table's other
+  name of `[iU]`. 25.1 read to the letter says no TERM with one compares to another; here
+  `m[IU]/mL` still converts to `[IU]/L`, because the table calls `[iU]` metric and 17.1 makes a unit
+  commensurable with itself.
+- **A special unit converts through its function** (21 to 23; `special.rkt`), alone, under a prefix or
+  a number, and in no other term. The table names the function; what it computes is the prose's, cited
+  there. The table's own text (`degf(5 K/9)`) is read, not its `<function>` element, which gives
+  `%[slope]` degrees where the text and the specification say radians.
+- **A number in a unit is positive** (8.1): `m/0` is refused.
+
+## Where this package is wider than the text, on purpose
+- A space inside an annotation (6.1 stops at `!`; 3 says an implementation MAY flag it) and an annotation
+  on a number (the grammar has none): published content writes `{clock time}` and `/100{WBC}`, and UCUM's
+  functional tests hold `1{c}` valid.
+- `J/Cel` parses (the grammar takes it) and has no meaning (22.1).
+- `10+3` is refused, as the grammar and the functional tests have it; 9's note reads `2+10` as 1024.
+
 ## Not done, named
-- Units defined by a function (`Cel`, `[degF]`, `[pH]`, decibels) are valid and not converted.
-- `isMetric` is not held: `k[in_i]`, a prefix on a unit UCUM calls not metric, is taken as valid.
-- `isArbitrary` is not held: `[IU]` is the number 1, so it is commensurable with `mol`, which UCUM says
-  arbitrary units are not. Both would change verdicts of the validator and of CQL; they were so before.
+- The case-insensitive spellings (3.4).
 - No workspace support (`ucum/workspace`): a unit defines no resource.

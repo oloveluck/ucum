@@ -103,15 +103,18 @@ no unit is an error when the file is built, at its line and column.
 @item{@bold{Base units}: the seven the others are defined by: @tt{m s g rad K C cd}.}
 @item{@bold{Canonical form}: a unit as a number times base units.}
 @item{@bold{Commensurable}: measuring the same thing, so that one converts to the other.}
-@item{@bold{Special unit}: one defined by a function and not a factor, such as degrees Celsius.}]
+@item{@bold{Special unit}: a scale with a function of its own and not a multiple of a unit, such as
+degrees Celsius, pH or the decibel.}
+@item{@bold{Arbitrary unit}: one whose size depends on the assay, such as @tt{[IU]}. It converts to itself
+alone.}
+@item{@bold{Metric unit}: one that takes a prefix. @tt{g} does, @tt{[in_i]} does not.}]
 
 @section{Limits}
 
 @itemlist[
-@item{Special units (@tt{Cel}, @tt{[degF]}, @tt{[pH]}, the decibels) are recognized and not converted.}
-@item{Arbitrary units such as @tt{[IU]} count as the number 1. UCUM says they convert to nothing else;
-here they convert to other plain numbers, @tt{mol} among them.}
-@item{A prefix is taken before any unit, also those UCUM says take none (@tt{k[in_i]}).}
+@item{A special unit inside a product (@tt{J/Cel}) is accepted and not converted: UCUM gives it no meaning.}
+@item{A logarithm's or a tangent's value is a floating-point number; every other one is exact.}
+@item{Only the case-sensitive spellings are read (@tt{mL}, not @tt{ML}).}
 @item{Mass and amount of substance do not convert: @tt{mg/dL} to @tt{mmol/L} needs the substance.}]
 
 @section{How it is tested}
@@ -128,10 +131,15 @@ Every function takes a unit as text. A text that is no unit gives @racket[#f], n
 @defproc[(ucum-valid? [unit string?]) boolean?]{Whether the text is a UCUM unit. Special units are.}
 @defproc[(ucum-convert [value rational?] [from string?] [to string?]) (or/c rational? #f)]{The value in
 the other unit, exact: @racket[(ucum-convert 4 "g" "mg")] is @racket[4000]. @racket[#f] when the units
-are not commensurable, or one is special.}
+are not commensurable, or there is no such value (the pH of 0 mol/L). Special units convert too:
+@racket[(ucum-convert 37 "Cel" "[degF]")] is @racket[493/5].}
+@defproc[(ucum-amount [value rational?] [unit string?]) (or/c (cons/c rational? vector?) #f)]{A value in
+a unit as so much of the base units: 37 @tt{Cel} is 310.15 of @tt{K}. For comparing two measurements
+whatever units they are in.}
 @defproc[(ucum-commensurable? [a string?] [b string?]) boolean?]
 @defproc[(ucum-canonical [unit string?]) (or/c (cons/c rational? vector?) #f)]{The magnitude and the
-exponents of @tt{m s g rad K C cd}, in that order.}
+exponents of @tt{m s g rad K C cd}, in that order, then a list of the arbitrary units it holds, each with
+its exponent. @racket[#f] for a special unit, which is a multiple of nothing.}
 @defproc[(ucum-display [unit string?]) (or/c string? #f)]{The unit in words, as UCUM's functional tests
 write it: @racket["m3.kg-1"] gives @racket["(meter ^ 3) * (kilogram ^ -1)"].}
 @defproc[(ucum-suggestion [unit string?]) string?]{For a text that is no unit, what to write instead, as
@@ -145,7 +153,7 @@ wrong and where.}
 @defproc[(unit-expression? [v any/c]) boolean?]
 @deftogether[(
 @defstruct*[unit-one ()]
-@defstruct*[unit-factor ([n exact-nonnegative-integer?])]
+@defstruct*[unit-factor ([n exact-positive-integer?])]
 @defstruct*[unit-atom ([prefix (or/c string? #f)] [code string?])]
 @defstruct*[unit-power ([unit unit-expression?] [n exact-integer?])]
 @defstruct*[unit-annotated ([unit unit-expression?] [text string?])]

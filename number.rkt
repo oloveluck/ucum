@@ -6,9 +6,9 @@
 (provide (contract-out
           ;; decimal->exact : string -> rational | #f   "0.1", "-4", "6.02e23": exactly what is written
           [decimal->exact (-> string? (or/c rational? #f))]
-          ;; exact->decimal : exact rational -> string   every digit when the decimal ends within 15 of
+          ;; exact->decimal : rational -> string   every digit when the decimal ends within 15 of
           ;; them, else rounded to 15 significant digits
-          [exact->decimal (-> (and/c rational? exact?) string?)]))
+          [exact->decimal (-> rational? string?)]))
 
 (define (decimal->exact text)
   (and (regexp-match? #px"^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]{1,3})?$" text)
@@ -16,6 +16,7 @@
 
 (define (exact->decimal n)
   (cond
+    [(inexact? n) (exact->decimal (inexact->exact n))]
     [(integer? n) (number->string n)]
     [(negative? n) (string-append "-" (exact->decimal (- n)))]
     [else
@@ -30,6 +31,7 @@
 
 (module+ test
   (require rackunit)
+  (check-equal? (exact->decimal 0.03981071705534969) "0.0398107170553497")
   (check-equal? (decimal->exact "0.1") 1/10)
   (check-equal? (decimal->exact "-6.02e3") -6020)
   (check-equal? (decimal->exact ".5") 1/2)

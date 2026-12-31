@@ -13,7 +13,7 @@
 (require (only-in racket/list first second third)
          (only-in racket/file file->string)
          ucum
-         (only-in "engine.rkt" canonical->text)
+         (only-in "engine.rkt" canonical->text text-dimension)
          (only-in "suggestion.rkt" known-spelling)
          "number.rkt" "text.rkt"
          (only-in fhir/diagnostic diagnostic diagnostic? diagnostic-lang diagnostic-phase diagnostic-severity
@@ -28,7 +28,7 @@
   (list (format "name       ~a" (or (ucum-display unit) "(none)"))
         (if canonical
             (format "canonical  ~a ~a" (exact->decimal (car canonical)) (canonical->text canonical))
-            "canonical  none: a unit defined by a function (a scale, not a factor)")))
+            "canonical  none: a scale with a function of its own (it converts alone, not in a product)")))
 
 ;; explained : diagnostic unit -> diagnostic   an unknown unit's message ends with what to write; the
 ;; whole text is looked up first (`mL/min/1.73m2`), then the part that is unknown
@@ -90,10 +90,11 @@
      (cond
        [answer (printf "~a ~a\n" (exact->decimal answer) to)]
        [else
-        (define (what u) (define c (ucum-canonical u)) (and c (canonical->text c)))
+        (define (what u) (define d (text-dimension u)) (and d (canonical->text (cons 1 d))))
         (eprintf "ucum: ~a\n"
                  (cond [(for/first ([u (in-list (list from to))] #:unless (what u)) u)
-                        => (lambda (u) (format "`~a` is defined by a function, not a factor: this tool does not convert it" u))]
+                        => (lambda (u) (format "`~a` holds a unit with a scale of its own (as Cel is) in a product: UCUM gives that no meaning" u))]
+                       [(ucum-commensurable? from to) (format "~a `~a` has no value in `~a`" (first args) from to)]
                        [else (format "`~a` and `~a` measure different things (~a and ~a)" from to (what from) (what to))]))
         (exit 1)])]
     [else (usage)]))

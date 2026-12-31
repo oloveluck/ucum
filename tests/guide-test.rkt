@@ -25,7 +25,11 @@
 (check-false (ucum-valid? "g/12h"))
 (check-true (ucum-valid? "g/(12.h)"))
 (check-false (ucum-commensurable? "mg/dL" "mmol/L"))
-(check-true (and (ucum-valid? "Cel") (not (ucum-convert 1 "Cel" "K"))))
+(check-equal? (ucum-convert 37 "Cel" "[degF]") 493/5)
+(check-equal? (map ucum-valid? '("mCel" "dB[mV]" "J/Cel" "k[in_i]" "mmin")) '(#t #t #t #f #f))
+(check-false (ucum-convert 1 "J/Cel" "J/K"))
+(check-equal? (ucum-convert 5 "m[IU]/mL" "[IU]/L") 5)
+(for ([other '("mol" "1" "[CFU]")]) (check-false (ucum-commensurable? "[IU]" other)))
 (check-equal? (ucum-convert 90 "mg/dL" "g/L") 9/10)
 
 ;; the README's session, run as written: each `$ ucum …` and the lines after it

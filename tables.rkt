@@ -9,15 +9,17 @@
 ;;;
 ;;; Data definitions
 ;;;   A Definition is one of:
-;;;     - (vector n0 … n6)    a base unit: its Dimension
+;;;     - Dimension           a base unit, or an arbitrary one ([iU], [CFU]): a dimension of its own
 ;;;     - (cons factor text)  a unit defined as an exact factor of another unit expression
-;;;     - 'special            a unit defined by a function (Cel, [degF], [pH]): no factor converts it
-;;;   A Dimension is a vector of seven exponents, one for each base unit, in `base-codes`' order.
+;;;     - Special             a unit defined by a function (Cel, [degF], [pH]; special.rkt)
+;;;   A Dimension is (vector n0 … n6 arbitrary): seven exponents, one for each base unit, in
+;;;     `base-codes`' order, and the arbitrary units with theirs, ((code . exponent) …) sorted by code,
+;;;     none of them 0. UCUM: an arbitrary unit is commensurable with no other unit.
 
 (require racket/promise
          (for-syntax racket/base compiler/cm-accomplice "essence.rkt"))
 
-(provide definition-of prefix-factor unit-name prefix-name unit-codes prefix-codes
+(provide definition-of metric? prefix-factor unit-name prefix-name unit-codes prefix-codes
          base-codes no-dimension)
 
 (define-syntax (essence-literal stx)
@@ -36,21 +38,27 @@
   (for/list ([letter (in-list dimension-letters)])
     (for/first ([b (in-list (list-ref essence 2))] #:when (equal? (cdr b) letter)) (car b))))
 
-(define no-dimension (vector-immutable 0 0 0 0 0 0 0))
+(define no-dimension (vector-immutable 0 0 0 0 0 0 0 '()))
 (define (base-dimension code)
-  (vector->immutable-vector (for/vector #:length 7 ([b (in-list base-codes)]) (if (equal? b code) 1 0))))
+  (vector->immutable-vector
+   (for/vector #:length 8 ([b (in-list (append base-codes '(#f)))]) (cond [(not b) '()] [(equal? b code) 1] [else 0]))))
+(define (arbitrary-dimension code) (vector-immutable 0 0 0 0 0 0 0 (list (cons code 1))))
 
 (define definitions
   (delay/sync
-   (for/fold ([t (make-immutable-hash (list-ref essence 4))]) ([b (in-list base-codes)])
+   (for/fold ([t (for/hash ([u (in-list (list-ref essence 4))])
+                    (values (car u) (if (eq? (cdr u) 'arbitrary) (arbitrary-dimension (car u)) (cdr u))))]) ([b (in-list base-codes)])
      (hash-set t b (base-dimension b)))))
+(define non-metric (table-of (map (lambda (code) (cons code #t)) (list-ref essence 5))))
 (define prefixes (table-of (list-ref essence 0)))
 (define prefix-names (table-of (list-ref essence 1)))
 (define unit-names (table-of (list-ref essence 3)))
 
 ;; definition-of : string -> Definition | #f      prefix-factor : string -> exact rational | #f
+;; metric? : string -> boolean   may this unit of the table take a prefix?
 ;; unit-name, prefix-name : string -> string | #f
 (define (definition-of code) (hash-ref (force definitions) code #f))
+(define (metric? code) (not (hash-ref (force non-metric) code #f)))
 (define (prefix-factor code) (hash-ref (force prefixes) code #f))
 (define (unit-name code) (hash-ref (force unit-names) code #f))
 (define (prefix-name code) (hash-ref (force prefix-names) code #f))
@@ -60,11 +68,13 @@
 (define (prefix-codes) (sort (hash-keys (force prefixes)) string<?))
 
 (module+ test
-  (require rackunit)
+  (require rackunit (only-in "special.rkt" special))
   (check-equal? base-codes '("m" "s" "g" "rad" "K" "C" "cd"))
-  (check-equal? (definition-of "s") (vector 0 1 0 0 0 0 0))
+  (check-equal? (definition-of "s") (vector 0 1 0 0 0 0 0 '()))
+  (check-equal? (definition-of "[CFU]") (vector 0 0 0 0 0 0 0 '(("[CFU]" . 1))))
+  (check-equal? (map metric? '("g" "L" "[iU]" "[IU]" "min" "[in_i]" "[CFU]")) '(#t #t #t #t #f #f #f))
   (check-equal? (definition-of "min") '(60 . "s"))
-  (check-equal? (definition-of "Cel") 'special)
+  (check-equal? (definition-of "Cel") (special "cel" 1 "K"))
   (check-false (definition-of "mmHg"))
   (check-equal? (prefix-factor "m") 1/1000)
   (check-equal? (prefix-name "da") "deka")

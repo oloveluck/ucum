@@ -79,9 +79,11 @@ Quote a unit with brackets or `*`. A problem is reported at its character (`--fo
 - `is not a unit of UCUM`: usually a spelling of the table above, or a case (`mg/dl` is right too:
   UCUM has both `l` and `L`).
 - `units are joined by . or /`: two units side by side, `g/12h`. Write `g/(12.h)`.
-- A temperature does not convert: `Cel`, `[degF]`, `[pH]` and the decibels are defined by a function
-  and not a factor. They are valid units; this package does not convert them.
+- `Cel`, `[degF]`, `[pH]` and the decibels are scales, not multiples of a unit: 37 Cel is 98.6 [degF],
+  and twice 10 Cel is not 20 Cel. They convert alone (also with a prefix: `mCel`, `dB[mV]`); inside a
+  product (`J/Cel`) UCUM gives them no meaning, and nothing converts. Write `J/K`.
 - Two units do not convert though both are right: they measure different things. `mg/dL` and
   `mmol/L` differ by the substance's molar mass, which no unit holds.
-- `[IU]` and other arbitrary units have no size in UCUM; here they count as the number 1, so check
-  the unit's name before trusting a conversion that involves one.
+- `[IU]` and other arbitrary units (`[CFU]`, `[arb'U]`) are measured by their assay: each converts to
+  itself alone, `m[IU]/mL` to `[IU]/L`, and never to `mol`, to a plain number or to another of them.
+- `takes no prefix`: only metric units do. `k[in_i]` and `mmin` are no units.

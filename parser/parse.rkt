@@ -8,8 +8,8 @@
 ;;;   term       := component (('.' | '/') component)*
 ;;;   component  := '(' term ')' | annotation | annotatable annotation?
 ;;;   annotatable:= factor | atom exponent?
-;;;   atom       := a code of the table, alone or after a prefix of it
-;;;   exponent   := ('+' | '-')? digits     factor := digits     annotation := '{' ASCII* '}'
+;;;   atom       := a code of the table, alone or, when the table calls it metric, after a prefix
+;;;   exponent   := ('+' | '-')? digits     factor := digits (not 0)     annotation := '{' ASCII* '}'
 ;;; There is no separate tokenizer: which characters make one atom depends on what stands around
 ;;; them (`10*3` is the atom `10*` and an exponent, `10` a number; `[in_i]2` a bracketed atom and
 ;;; an exponent), and codes hold `*`, `^`, `%`, `'` and digits inside square brackets.
@@ -19,7 +19,7 @@
 
 (require racket/contract
          (only-in fhir/diagnostic diagnostic diagnostic? loc)
-         (only-in "../tables.rkt" definition-of prefix-factor)
+         (only-in "../tables.rkt" definition-of metric? prefix-factor)
          "ast.rkt")
 
 (provide (contract-out #:unprotected-submodule unchecked
@@ -88,7 +88,9 @@
          (define power-atom (and (memv (at end) '(#\* #\^)) (substring s i (add1 end))))
          (if (and power-atom (definition-of power-atom))
              (exponent (unit-atom #f power-atom) (add1 end))      ; 10*3, 10^3: ten to a power
-             (values (unit-factor (string->number (substring s i end))) end))]
+             (let ([number (string->number (substring s i end))])
+               (when (eqv? number 0) (fail i "a number in a unit is positive" #:end end))
+               (values (unit-factor number) end)))]
         [else
          (define end (atom-end i))
          (define code (substring s i end))
@@ -137,17 +139,21 @@
         [else (unit-per u)]))
 
 ;; atom-of : string -> (unit-atom prefix code) | #f   the code itself when the table has it (`min` is
-;; the minute, not a milli-inch), else the longest prefix that leaves a code of the table
+;; the minute, not a milli-inch), else the longest prefix that leaves a code of the
+;; table UCUM calls metric (`k[in_i]` is no unit: an inch takes no prefix)
 (define (atom-of code)
-  (if (definition-of code)
-      (unit-atom #f code)
-      (for/or ([k (in-range (sub1 (string-length code)) 0 -1)])
-        (define rest (substring code k))
-        (define prefix (substring code 0 k))
-        (and (definition-of rest) (prefix-factor prefix) (unit-atom prefix rest)))))
+  (if (definition-of code) (unit-atom #f code) (prefixed code metric?)))
+(define (prefixed code takes?)
+  (for/or ([k (in-range (sub1 (string-length code)) 0 -1)])
+    (define rest (substring code k))
+    (define prefix (substring code 0 k))
+    (and (definition-of rest) (takes? rest) (prefix-factor prefix) (unit-atom prefix rest))))
 
 (define (unknown code)
-  (if (equal? code "") "a unit is missing" (format "`~a` is not a unit of UCUM" code)))
+  (define not-metric (prefixed code (lambda (rest) (not (metric? rest)))))
+  (cond [(equal? code "") "a unit is missing"]
+        [not-metric (format "`~a` is not a unit of UCUM: `~a` takes no prefix" code (unit-atom-code not-metric))]
+        [else (format "`~a` is not a unit of UCUM" code)]))
 
 (module+ test
   (require rackunit (only-in fhir/diagnostic diagnostic-message diagnostic-loc diagnostic-phase loc-column loc-span))
@@ -171,6 +177,8 @@
   (define (why s) (define d (parse-ucum s))
     (list (diagnostic-message d) (loc-column (diagnostic-loc d)) (loc-span (diagnostic-loc d))))
   (check-equal? (why "mg/dl/foo") '("`foo` is not a unit of UCUM" 7 3))
+  (check-equal? (why "k[in_i]/s") '("`k[in_i]` is not a unit of UCUM: `[in_i]` takes no prefix" 1 7))
+  (check-equal? (parse-ucum "m[iU]") (unit-atom "m" "[iU]"))
   (check-equal? (diagnostic-phase (parse-ucum "foo")) 'compile)
   (check-equal? (diagnostic-phase (parse-ucum "m/")) 'parse)
   (check-equal? (why "m/") '("a unit is missing after `/`" 2 1))
@@ -179,6 +187,7 @@
   (check-equal? (why "()") '("a unit is missing before `)`" 2 1))
   (check-equal? (why "m)") '("unexpected `)`: no bracket is open" 2 1))
   (check-equal? (why "mg/(kg.d") '("this bracket is not closed" 4 1))
+  (check-equal? (why "m/00.s") '("a number in a unit is positive" 3 2))
   (check-equal? (why "m-") '("an exponent's digits are missing after `-`" 2 1))
   (check-equal? (why "10+3") '("unexpected `+`: units are joined by `.` or `/`" 3 1))
   (check-equal? (why "m{x") '("this annotation is not closed: `}` is missing" 2 1))
