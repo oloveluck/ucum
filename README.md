@@ -1,7 +1,7 @@
 # ucum — units of measure
 
 [![CI](https://img.shields.io/github/actions/workflow/status/oloveluck/ucum/docs.yml?branch=main&label=CI)](https://github.com/oloveluck/ucum/actions/workflows/docs.yml)
-[![Install ucum](https://img.shields.io/badge/install-ucum-aa00ff)](#install)
+[![raco pkg install ucum](https://img.shields.io/badge/raco_pkg_install-ucum-aa00ff)](https://pkgs.racket-lang.org/package/ucum)
 [![Documentation](https://img.shields.io/badge/read-documentation-blue)](https://oloveluck.github.io/ucum/)
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](https://github.com/oloveluck/ucum/blob/main/LICENSE)
 
@@ -35,7 +35,8 @@ curl -fsSL https://raw.githubusercontent.com/oloveluck/fhir/main/install.sh | sh
 ```
 
 This installs `ucum` and the [rest of the FHIR tools](https://github.com/oloveluck/fhir) as native
-binaries, for Linux (x86-64) and macOS. With Racket, `raco ucum` is the same command.
+binaries, for Linux (x86-64) and macOS. For Racket,
+`raco pkg install --auto ucum` installs it as a package, and the command is `raco ucum`.
 
 ## Documentation
 
