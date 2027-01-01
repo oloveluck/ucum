@@ -10,7 +10,8 @@
 ;;; `.ucum`: `m` and `mg/dL` are units, whatever files there are.
 ;;; Exit codes: 0 ok · 1 not a unit, or not convertible · 2 usage.
 
-(require (only-in racket/list first second third)
+(require (only-in fhir/subcommands run-from-source)
+         (only-in racket/list first second third)
          (only-in racket/file file->string)
          ucum
          (only-in "engine.rkt" canonical->text text-dimension)
@@ -73,7 +74,7 @@
     [(null? args) (usage)]
     [(equal? (car args) "--tck")
      (parameterize ([current-command-line-arguments (list->vector (cdr args))])
-       (dynamic-require '(submod ucum/tests/run main) #f))]
+       (run-from-source "ucum --tck" '(submod ucum/tests/run main)))]
     [(and (= (length args) 1) (regexp-match? #rx"^--" (car args))) (usage)]
     [(and (= (length args) 1) (regexp-match? #rx"(?i:[.]ucum)$" (car args)))
      (define text

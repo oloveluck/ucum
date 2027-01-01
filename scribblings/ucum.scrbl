@@ -69,7 +69,10 @@ ucum: `kg` and `s` measure different things (g and s)
 }|
 
 Quote a unit that has brackets or a star, so that the shell leaves it alone. The arithmetic is exact;
-the answer is printed to 15 significant digits.
+the answer is printed to 15 significant digits. Temperatures convert too: @tt{ucum 37 Cel '[degF]'} is @tt{98.6 [degF]}.
+
+The command exits with 0 when all is well, 1 when a text is no unit or two units do not convert, and 2
+when it was called wrongly. @tt{--format json} writes an error for a program to read.
 
 @section{Writing a unit}
 
@@ -86,14 +89,21 @@ kilogram, times days. For "per kilogram and day" write @tt{mg/(kg.d)} or @tt{mg/
 
 @section[#:tag "module"]{A unit in a file}
 
-A file that starts with @tt{#lang ucum} and holds one unit is a Racket module:
+A file can hold one unit. Save this as @tt{dose.ucum}:
 
 @verbatim|{
 #lang ucum
 mg/(kg.d)
 }|
 
-It provides @tt{source} (the text), @tt{unit} (the tree), @tt{canonical} and @tt{name}. A text that is
+@verbatim|{
+$ ucum dose.ucum
+name       (milligram) / ((kilogram) * (day))
+canonical  0.0000000000115740740740741 s-1
+}|
+
+With the first line the file is also a Racket module (this needs
+@hyperlink["https://oloveluck.github.io/fhir/#(part._source)"]{the source install}). It provides @tt{source} (the text), @tt{unit} (the tree), @tt{canonical} and @tt{name}. A text that is
 no unit is an error when the file is built, at its line and column.
 
 @section{Words used here}
@@ -115,7 +125,7 @@ alone.}
 @itemlist[
 @item{A special unit inside a product (@tt{J/Cel}) is accepted and not converted: UCUM gives it no meaning.}
 @item{A logarithm's or a tangent's value is a floating-point number; every other one is exact.}
-@item{Only the case-sensitive spellings are read (@tt{mL}, not @tt{ML}).}
+@item{Only UCUM's case-sensitive spellings are read: @tt{ML} is a megalitre, not a millilitre.}
 @item{Mass and amount of substance do not convert: @tt{mg/dL} to @tt{mmol/L} needs the substance.}]
 
 @section{How it is tested}

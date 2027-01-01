@@ -12,8 +12,3 @@
 raco test .
 raco ucum --tck       # the functional tests alone (floor 573)
 ```
-
-When the engine was split out of `fhirpath` its four readings of a unit's text became one parser. The
-two were held to each other over 210,000 texts (every code of the table under every prefix, the
-suite's units, every string of up to four of 18 characters, generated expressions): CLAUDE.md,
-"One reading".
