@@ -1,7 +1,7 @@
 # ucum — units of measure
 
-> Part of [fhir](https://github.com/oloveluck/fhir), a toolkit for AI agents on FHIR: the units its
-> languages (FHIRPath, CQL, FHIR Shorthand) and its validator read are this one.
+> One of the [FHIR languages](https://github.com/oloveluck/fhir), a set of small languages for health
+> data, built for people and AI agents: read, check and convert the units the other languages measure in.
 
 A measurement is a number and a unit, and units are written every way there is: `mmHg`, `mm Hg`,
 `mm[Hg]`. [UCUM](https://ucum.org/ucum), the Unified Code for Units of Measure, gives each unit one
@@ -25,8 +25,12 @@ $ ucum mg/msec
 
 ## Install
 
-Build the [fhir family's tools](https://github.com/oloveluck/fhir#install) once; `ucum` is one of
-them. With Racket, `raco ucum` is the same command.
+```bash
+curl -fsSL https://raw.githubusercontent.com/oloveluck/fhir/main/install.sh | sh
+```
+
+This installs `ucum` and the [rest of the FHIR tools](https://github.com/oloveluck/fhir) as native
+binaries, for Linux (x86-64) and macOS. With Racket, `raco ucum` is the same command.
 
 ## Documentation
 
