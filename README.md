@@ -1,5 +1,10 @@
 # ucum — units of measure
 
+[![CI](https://img.shields.io/github/actions/workflow/status/oloveluck/ucum/docs.yml?branch=main&label=CI)](https://github.com/oloveluck/ucum/actions/workflows/docs.yml)
+[![Install ucum](https://img.shields.io/badge/install-ucum-aa00ff)](#install)
+[![Documentation](https://img.shields.io/badge/read-documentation-blue)](https://oloveluck.github.io/ucum/)
+[![MIT License](https://img.shields.io/badge/license-MIT-green)](https://github.com/oloveluck/ucum/blob/main/LICENSE)
+
 > One of the [FHIR languages](https://github.com/oloveluck/fhir), a set of small languages for health
 > data, built for people and AI agents: read, check and convert the units the other languages measure in.
 
