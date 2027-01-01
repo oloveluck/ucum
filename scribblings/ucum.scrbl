@@ -31,12 +31,13 @@ Part of the @hyperlink["https://oloveluck.github.io/fhir/"]{fhir} family of FHIR
 @section[#:tag "first"]{A first example}
 
 @bold{1. Install} the tools as the @hyperlink["https://oloveluck.github.io/fhir/"]{family's front
-page} describes. The command is then @tt{raco ucum} (or @tt{ucum}, if you built the standalone tools).
+page} describes. The command is then @tt{ucum}. (With the
+packages installed from source, @tt{raco ucum} is the same command.)
 
 @bold{2. Ask about a unit.} Milligrams per decilitre, the unit of many blood tests:
 
 @verbatim|{
-$ raco ucum mg/dL
+$ ucum mg/dL
 name       (milligram) / (deciliter)
 canonical  10 m-3.g
 }|
@@ -48,7 +49,7 @@ same.
 @bold{3. Make a mistake.}
 
 @verbatim|{
-$ raco ucum mg/msec
+$ ucum mg/msec
 <unit>:1:4: ucum compile error: `msec` is not a unit of UCUM (did you mean `ms`?)
  1 | mg/msec
    |    ^^^^
@@ -61,9 +62,9 @@ The message gives the place, and what you most likely meant.
 Give a number, the unit it is in and the unit you want:
 
 @verbatim|{
-$ raco ucum 20 kPa 'mm[Hg]'
+$ ucum 20 kPa 'mm[Hg]'
 150.012751083842 mm[Hg]
-$ raco ucum 5 kg s
+$ ucum 5 kg s
 ucum: `kg` and `s` measure different things (g and s)
 }|
 
